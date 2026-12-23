@@ -1,1 +1,74 @@
 @import "tailwindcss";
+/* Self-hosted font: no request to Google, works offline. */
+@import "@fontsource-variable/public-sans";
+
+/* Design tokens. Cool paper background, ink text, one teal accent for actions,
+   and a status palette that runs from neutral (applied) to warm (interview) to resolved. */
+@theme {
+  --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #f5f7fa;
+  --color-ink: #1c2433;
+  --color-muted: #5b6577;
+  --color-line: #dce1e8;
+  --color-accent: #0e6e6a;
+  --color-accent-strong: #0a5754;
+
+  --color-status-applied: #7a8699;
+  --color-status-screening: #3b6fb6;
+  --color-status-interview: #b7791f;
+  --color-status-offer: #2f855a;
+  --color-status-rejected: #b4535b;
+}
+
+@layer base {
+  body {
+  @apply bg-paper text-ink antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+    transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Reusable component classes, defined as Tailwind utilities so they can build on each other. */
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium
+    transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply btn bg-ink text-white hover:bg-black;
+}
+
+@utility btn-accent {
+  @apply btn bg-accent text-white hover:bg-accent-strong;
+}
+
+@utility btn-quiet {
+  @apply btn border border-line bg-white text-ink hover:bg-paper;
+}
+
+@utility btn-danger {
+  @apply btn border border-status-rejected/40 bg-white text-status-rejected hover:bg-status-rejected/5;
+}
+
+@utility input {
+  @apply w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink
+    placeholder:text-muted/70 focus:border-accent focus:outline-none;
+}
+
+@utility panel {
+  @apply rounded-lg border border-line bg-white;
+}
