@@ -18,6 +18,7 @@ const applicationInput = z.object({
   companyId: idSchema,
   roleTitle: z.string().trim().min(1).max(200),
   jobUrl: httpUrl.max(1000).nullish(),
+  jobDescription: z.string().max(50_000).nullish(),
   appliedAt: z.iso.date().nullish(),
   cvVersion: z.string().trim().max(100).nullish(),
 });

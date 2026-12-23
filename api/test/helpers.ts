@@ -9,7 +9,7 @@ export async function resetDb() {
     throw new Error("resetDb refused: not connected to a _test database");
   }
   await pool.query(
-    "TRUNCATE sessions, notes, contacts, applications, companies, users RESTART IDENTITY CASCADE",
+    "TRUNCATE ai_analyses, reminders, sessions, notes, contacts, applications, companies, users RESTART IDENTITY CASCADE",
   );
 }
 

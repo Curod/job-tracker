@@ -1,6 +1,6 @@
 import { Router } from "express";
 import argon2 from "argon2";
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { currentUser, requireAuth } from "../auth/middleware.js";
 import {
@@ -62,7 +62,7 @@ authRouter.post("/auth/login", async (req, res) => {
   const [user] = await db
     .select({ ...publicUser, passwordHash: users.passwordHash })
     .from(users)
-    .where(eq(users.email, email));
+    .where(sql`lower(${users.email}) = ${email}`);
 
   const passwordOk = await argon2.verify(user?.passwordHash ?? (await getDummyHash()), password);
   if (!user || !passwordOk) throw new HttpError(401, "Invalid email or password");
