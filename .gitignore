@@ -12,4 +12,8 @@ __pycache__/
 .venv/
 
 # Logs
-*.log
+*.log.pytest_cache/
+.ruff_cache/
+
+# Java
+target/
