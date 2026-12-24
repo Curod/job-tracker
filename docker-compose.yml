@@ -1,12 +1,17 @@
+# Local development:   docker compose up -d                  (just the database; run the services yourself)
+# Everything in Docker: docker compose --profile app up -d --build
+# Settings come from .env (see .env.example).
+
 services:
   db:
     image: postgres:18
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - db-data:/var/lib/postgresql
     healthcheck:
@@ -15,5 +20,64 @@ services:
       timeout: 5s
       retries: 5
 
+  api:
+    profiles: [app]
+    build: ./api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      APP_ORIGIN: ${APP_ORIGIN:-}
+      TRUST_PROXY: "1"
+      AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-20}
+      AI_RATE_LIMIT: ${AI_RATE_LIMIT:-30}
+      AI_SERVICE_URL: http://ai:8000
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  ai:
+    profiles: [app]
+    build: ./ai-service
+    restart: unless-stopped
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-6}
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
+
+  worker:
+    profiles: [app]
+    build: ./worker
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      WORKER_INTERVAL_MINUTES: ${WORKER_INTERVAL_MINUTES:-60}
+    depends_on:
+      # The API runs the migrations when it starts, so the worker waits until the API is healthy.
+      api:
+        condition: service_healthy
+
+  web:
+    profiles: [app]
+    build: ./web
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+      - "${HTTPS_PORT:-8443}:443"
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      - api
+
 volumes:
   db-data:
+  caddy-data:

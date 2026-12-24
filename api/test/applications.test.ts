@@ -74,4 +74,30 @@ describe("applications API", () => {
     expect(res.body.roleTitle).toBe("Senior Backend Developer");
     expect(res.body.status).toBe("applied");
   });
+
+  it("stores a job type and filters by it", async () => {
+    const company = await agent.post("/companies").send({ name: "Wix" });
+    const dev = await agent
+      .post("/applications")
+      .send({ companyId: company.body.id, roleTitle: "Backend Developer", jobType: "software_engineering" });
+    await agent
+      .post("/applications")
+      .send({ companyId: company.body.id, roleTitle: "Product Manager", jobType: "product_management" });
+
+    expect(dev.status).toBe(201);
+    expect(dev.body.jobType).toBe("software_engineering");
+
+    const engineering = await agent.get("/applications?jobType=software_engineering");
+    expect(engineering.body.map((a: { roleTitle: string }) => a.roleTitle)).toEqual(["Backend Developer"]);
+  });
+
+  it("rejects an unknown job type and allows clearing it", async () => {
+    const application = await createApplication();
+    const bad = await agent.patch(`/applications/${application.id}`).send({ jobType: "astronaut" });
+    expect(bad.status).toBe(400);
+
+    await agent.patch(`/applications/${application.id}`).send({ jobType: "data" });
+    const cleared = await agent.patch(`/applications/${application.id}`).send({ jobType: null });
+    expect(cleared.body.jobType).toBeNull();
+  });
 });

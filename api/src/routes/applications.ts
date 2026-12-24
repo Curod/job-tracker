@@ -4,7 +4,7 @@ import { z } from "zod";
 import { currentUser } from "../auth/middleware.js";
 import { findOwnedCompany, ownedCompanyIds } from "../auth/ownership.js";
 import { db } from "../db/client.js";
-import { applicationStatus, applications, companies } from "../db/schema.js";
+import { applicationStatus, applications, companies, jobType } from "../db/schema.js";
 import { canTransition } from "../domain/status.js";
 import { HttpError } from "../errors.js";
 import { pgErrorCode, PG_FOREIGN_KEY_VIOLATION, requireId } from "../http.js";
@@ -17,13 +17,16 @@ const statusSchema = z.enum(applicationStatus.enumValues);
 const applicationInput = z.object({
   companyId: idSchema,
   roleTitle: z.string().trim().min(1).max(200),
+  jobType: z.enum(jobType.enumValues).nullish(),
   jobUrl: httpUrl.max(1000).nullish(),
+  jobDescription: z.string().max(50_000).nullish(),
   appliedAt: z.iso.date().nullish(),
   cvVersion: z.string().trim().max(100).nullish(),
 });
 
 const listQuery = z.object({
   status: statusSchema.optional(),
+  jobType: z.enum(jobType.enumValues).optional(),
   companyId: idStringSchema.optional(),
 });
 
@@ -33,10 +36,11 @@ export const applicationsRouter = Router();
 
 applicationsRouter.get("/", async (req, res) => {
   const user = currentUser(req);
-  const { status, companyId } = listQuery.parse(req.query);
+  const { status, jobType: type, companyId } = listQuery.parse(req.query);
 
   const conditions = [eq(companies.userId, user.id)];
   if (status) conditions.push(eq(applications.status, status));
+  if (type) conditions.push(eq(applications.jobType, type));
   if (companyId) conditions.push(eq(applications.companyId, companyId));
 
   const rows = await db

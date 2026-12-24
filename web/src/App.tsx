@@ -1,26 +1,33 @@
-import { useEffect, useState } from "react";
-import { api } from "./api/client";
-
-type Health = { status: string; database: string };
+import { Navigate, Route, Routes } from "react-router";
+import { RequireAuth } from "./auth/RequireAuth";
+import { Layout } from "./components/Layout";
+import { ApplicationPage } from "./pages/ApplicationPage";
+import { BoardPage } from "./pages/BoardPage";
+import { CompaniesPage } from "./pages/CompaniesPage";
+import { LoginPage } from "./pages/LoginPage";
+import { ProfilePage } from "./pages/ProfilePage";
+import { RemindersPage } from "./pages/RemindersPage";
+import { SignupPage } from "./pages/SignupPage";
+import { StatsPage } from "./pages/StatsPage";
 
 export default function App() {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    api<Health>("/health")
-      .then(setHealth)
-      .catch((err: Error) => setError(err.message));
-  }, []);
-
-  let apiStatus = "checking...";
-  if (error) apiStatus = `error: ${error}`;
-  else if (health) apiStatus = `${health.status}, database ${health.database}`;
-
   return (
-    <main className="min-h-screen bg-slate-50 p-8">
-      <h1 className="text-2xl font-semibold text-slate-900">Job Tracker</h1>
-      <p className="mt-2 text-slate-600">API: {apiStatus}</p>
-    </main>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+
+      <Route element={<RequireAuth />}>
+        <Route element={<Layout />}>
+          <Route index element={<BoardPage />} />
+          <Route path="applications/:id" element={<ApplicationPage />} />
+          <Route path="companies" element={<CompaniesPage />} />
+          <Route path="reminders" element={<RemindersPage />} />
+          <Route path="stats" element={<StatsPage />} />
+          <Route path="profile" element={<ProfilePage />} />
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }

@@ -1,6 +1,10 @@
 import { defineConfig } from "drizzle-kit";
 
-process.loadEnvFile("../.env");
+try {
+  process.loadEnvFile("../.env");
+} catch {
+  // No .env file (for example in CI or Docker): use the environment as is.
+}
 
 export default defineConfig({
   dialect: "postgresql",

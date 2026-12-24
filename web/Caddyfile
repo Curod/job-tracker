@@ -1,0 +1,28 @@
+# SITE_ADDRESS is ":80" locally, or your domain in production (Caddy then gets HTTPS certificates itself).
+{$SITE_ADDRESS::80} {
+	encode gzip zstd
+
+	# Same setup as the Vite dev proxy: the browser only ever talks to one origin,
+	# so there's no CORS and the SameSite session cookie just works.
+	handle_path /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		root * /srv
+		# Single-page app: unknown paths serve index.html and React Router takes over.
+		try_files {path} /index.html
+		file_server
+
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'"
+		-Server
+	}
+}
