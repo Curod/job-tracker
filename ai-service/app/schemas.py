@@ -1,5 +1,7 @@
 """Request and response shapes. JSON uses camelCase to match the Node API and the frontend."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
@@ -33,8 +35,16 @@ class CvRequiredRequest(AnalysisRequest):
 # so the descriptions are instructions to the model as much as documentation.
 
 
+JobType = Literal["software_engineering", "product_management", "data", "design", "devops", "qa", "other"]
+
+
 class ParsedJob(CamelModel):
     role_title: str | None = Field(description="The job title as written in the ad")
+    job_type: JobType = Field(
+        description="The kind of role: software_engineering for developers and programmers, product_management "
+        "for product managers and owners, data for data analysts, scientists and engineers, design for UX/UI and "
+        "product designers, devops for DevOps, SRE, cloud and IT, qa for testers and QA engineers, otherwise other"
+    )
     company_name: str | None = Field(description="The hiring company, or null if the ad doesn't say")
     location: str | None = Field(description="City or remote/hybrid, or null")
     seniority: str | None = Field(description="e.g. junior, mid, senior, or null if unclear")

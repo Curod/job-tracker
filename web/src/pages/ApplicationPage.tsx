@@ -8,6 +8,7 @@ import { ContactsSection } from "../components/application/ContactsSection";
 import { DetailsForm } from "../components/application/DetailsForm";
 import { NotesSection } from "../components/application/NotesSection";
 import { RemindersSection } from "../components/application/RemindersSection";
+import { JobTypeTag } from "../components/JobTypeTag";
 import { StatusBadge } from "../components/StatusBadge";
 import { safeHref } from "../domain/format";
 import { nextStatuses, STATUS_LABELS } from "../domain/status";
@@ -61,6 +62,7 @@ export function ApplicationPage() {
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
+          <JobTypeTag jobType={app.jobType} />
           <h1 className="text-2xl font-semibold">{app.roleTitle}</h1>
           <p className="text-muted">
             {app.companyName}

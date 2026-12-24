@@ -17,6 +17,7 @@ export function application(overrides: Partial<Application> = {}): Application {
     companyId: 1,
     companyName: "Monday.com",
     roleTitle: "Backend Developer",
+    jobType: null,
     jobUrl: null,
     jobDescription: null,
     status: "applied",

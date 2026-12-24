@@ -20,6 +20,17 @@ export const applicationStatus = pgEnum("application_status", [
   "rejected",
 ]);
 
+// What kind of role it is. Drives the colour coding on the board and the job-type filter.
+export const jobType = pgEnum("job_type", [
+  "software_engineering",
+  "product_management",
+  "data",
+  "design",
+  "devops",
+  "qa",
+  "other",
+]);
+
 export const reminderSource = pgEnum("reminder_source", ["manual", "auto"]);
 
 export const aiAnalysisKind = pgEnum("ai_analysis_kind", [
@@ -82,6 +93,7 @@ export const applications = pgTable(
       .notNull()
       .references(() => companies.id, { onDelete: "restrict" }),
     roleTitle: varchar("role_title", { length: 200 }).notNull(),
+    jobType: jobType("job_type"),
     jobUrl: varchar("job_url", { length: 1000 }),
     jobDescription: text("job_description"),
     status: applicationStatus("status").notNull().default("applied"),

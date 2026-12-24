@@ -1,0 +1,2 @@
+CREATE TYPE "job_type" AS ENUM('software_engineering', 'product_management', 'data', 'design', 'devops', 'qa', 'other');--> statement-breakpoint
+ALTER TABLE "applications" ADD COLUMN "job_type" "job_type";

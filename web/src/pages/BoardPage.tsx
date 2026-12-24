@@ -3,15 +3,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { ApiError } from "../api/client";
 import { applicationsApi } from "../api/endpoints";
-import { STATUSES, type Application, type ApplicationStatus } from "../api/types";
+import { STATUSES, type Application, type ApplicationStatus, type JobType } from "../api/types";
 import { Dialog } from "../components/Dialog";
+import { JobTypeTag } from "../components/JobTypeTag";
 import { NewApplicationForm } from "../components/NewApplicationForm";
 import { STATUS_COLOR } from "../domain/statusStyle";
 import { formatDate } from "../domain/format";
+import { JOB_TYPE_COLORS, JOB_TYPE_LABELS, JOB_TYPES } from "../domain/jobTypes";
 import { nextStatuses, STATUS_LABELS } from "../domain/status";
 
 export function BoardPage() {
   const [adding, setAdding] = useState(false);
+  const [typeFilter, setTypeFilter] = useState<JobType | null>(null);
   const applications = useQuery({ queryKey: ["applications"], queryFn: applicationsApi.list });
 
   if (applications.isPending) return <p className="text-muted">Loading your applications…</p>;
@@ -21,7 +24,8 @@ export function BoardPage() {
     ApplicationStatus,
     Application[]
   >;
-  for (const application of applications.data) byStatus[application.status].push(application);
+  const visible = typeFilter ? applications.data.filter((a) => a.jobType === typeFilter) : applications.data;
+  for (const application of visible) byStatus[application.status].push(application);
 
   return (
     <div className="space-y-6">
@@ -39,7 +43,12 @@ export function BoardPage() {
         </button>
       </div>
 
-      {applications.data.length > 0 && <PipelineStrip byStatus={byStatus} total={applications.data.length} />}
+      {applications.data.length > 0 && (
+        <>
+          <JobTypeFilter applications={applications.data} value={typeFilter} onChange={setTypeFilter} />
+          {visible.length > 0 && <PipelineStrip byStatus={byStatus} total={visible.length} />}
+        </>
+      )}
 
       {applications.data.length === 0 ? (
         <div className="panel p-8 text-center">
@@ -60,6 +69,47 @@ export function BoardPage() {
       <Dialog open={adding} title="Add application" onClose={() => setAdding(false)}>
         <NewApplicationForm onCreated={() => setAdding(false)} />
       </Dialog>
+    </div>
+  );
+}
+
+/** Colour-coded chips that narrow the board to one kind of role. Only types in use are shown. */
+function JobTypeFilter({
+  applications,
+  value,
+  onChange,
+}: {
+  applications: Application[];
+  value: JobType | null;
+  onChange: (value: JobType | null) => void;
+}) {
+  const counts = new Map<JobType, number>();
+  for (const a of applications) if (a.jobType) counts.set(a.jobType, (counts.get(a.jobType) ?? 0) + 1);
+  const types = JOB_TYPES.filter((t) => counts.has(t));
+  if (types.length === 0) return null;
+
+  const chip = (active: boolean) =>
+    `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${
+      active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:bg-paper"
+    }`;
+
+  return (
+    <div role="group" aria-label="Filter by job type" className="flex flex-wrap gap-2">
+      <button type="button" aria-pressed={value === null} className={chip(value === null)} onClick={() => onChange(null)}>
+        All types
+      </button>
+      {types.map((type) => (
+        <button
+          key={type}
+          type="button"
+          aria-pressed={value === type}
+          className={chip(value === type)}
+          onClick={() => onChange(value === type ? null : type)}
+        >
+          <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: JOB_TYPE_COLORS[type] }} />
+          {JOB_TYPE_LABELS[type]} <span className={value === type ? "text-white/70" : "text-muted"}>{counts.get(type)}</span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -118,7 +168,11 @@ function Card({ application }: { application: Application }) {
   });
 
   return (
-    <article className="panel space-y-2 p-3">
+    <article
+      className="panel space-y-2 border-l-4 p-3"
+      style={{ borderLeftColor: application.jobType ? JOB_TYPE_COLORS[application.jobType] : undefined }}
+    >
+      <JobTypeTag jobType={application.jobType} />
       <div>
         <Link to={`/applications/${application.id}`} className="font-medium hover:underline">
           {application.roleTitle}

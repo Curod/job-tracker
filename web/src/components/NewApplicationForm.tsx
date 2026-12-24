@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../api/client";
+import type { ApplicationInput } from "../api/types";
 import { aiApi, applicationsApi, companiesApi } from "../api/endpoints";
 import { todayIso } from "../domain/format";
 import { Field, FormError, TextArea, TextInput } from "./forms";
+import { JobTypeSelect } from "./JobTypeTag";
 import { fieldError, orNull } from "../domain/forms";
 
 const NEW_COMPANY = "new";
@@ -17,6 +19,7 @@ export function NewApplicationForm({ onCreated }: { onCreated: () => void }) {
   const [companyChoice, setCompanyChoice] = useState<string>("");
   const [newCompanyName, setNewCompanyName] = useState("");
   const [roleTitle, setRoleTitle] = useState("");
+  const [jobType, setJobType] = useState("");
   const [jobUrl, setJobUrl] = useState("");
   const [appliedAt, setAppliedAt] = useState(todayIso());
   const [cvVersion, setCvVersion] = useState("");
@@ -42,6 +45,7 @@ export function NewApplicationForm({ onCreated }: { onCreated: () => void }) {
       return applicationsApi.create({
         companyId,
         roleTitle,
+        jobType: (jobType || null) as ApplicationInput["jobType"],
         jobUrl: orNull(jobUrl),
         appliedAt: orNull(appliedAt),
         cvVersion: orNull(cvVersion),
@@ -60,6 +64,7 @@ export function NewApplicationForm({ onCreated }: { onCreated: () => void }) {
     mutationFn: () => aiApi.parseJob(jobDescription),
     onSuccess: ({ result }) => {
       if (result.roleTitle) setRoleTitle(result.roleTitle);
+      if (result.jobType) setJobType(result.jobType);
       if (result.companyName) {
         const match = companyList.find((c) => c.name.toLowerCase() === result.companyName!.toLowerCase());
         if (match) setCompanyChoice(String(match.id));
@@ -118,6 +123,9 @@ export function NewApplicationForm({ onCreated }: { onCreated: () => void }) {
 
       <Field label="Role" error={fieldError(create.error, "roleTitle")}>
         <TextInput value={roleTitle} onChange={(e) => setRoleTitle(e.target.value)} placeholder="Backend Developer" />
+      </Field>
+      <Field label="Job type" error={fieldError(create.error, "jobType")} hint="Colours the card on the board.">
+        <JobTypeSelect value={jobType} onChange={setJobType} />
       </Field>
       <Field label="Link to the job ad" error={fieldError(create.error, "jobUrl")}>
         <TextInput type="url" value={jobUrl} onChange={(e) => setJobUrl(e.target.value)} placeholder="https://" />

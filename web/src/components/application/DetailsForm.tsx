@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { applicationsApi } from "../../api/endpoints";
-import type { Application } from "../../api/types";
+import type { Application, ApplicationInput } from "../../api/types";
+import { JobTypeSelect } from "../JobTypeTag";
 import { Field, FormError, TextArea, TextInput } from "../forms";
 import { fieldError, orNull } from "../../domain/forms";
 
 export function DetailsForm({ application }: { application: Application }) {
   const queryClient = useQueryClient();
   const [roleTitle, setRoleTitle] = useState(application.roleTitle);
+  const [jobType, setJobType] = useState<string>(application.jobType ?? "");
   const [jobUrl, setJobUrl] = useState(application.jobUrl ?? "");
   const [appliedAt, setAppliedAt] = useState(application.appliedAt ?? "");
   const [cvVersion, setCvVersion] = useState(application.cvVersion ?? "");
@@ -17,6 +19,7 @@ export function DetailsForm({ application }: { application: Application }) {
     mutationFn: () =>
       applicationsApi.update(application.id, {
         roleTitle,
+        jobType: (jobType || null) as ApplicationInput["jobType"],
         jobUrl: orNull(jobUrl),
         appliedAt: orNull(appliedAt),
         cvVersion: orNull(cvVersion),
@@ -40,6 +43,9 @@ export function DetailsForm({ application }: { application: Application }) {
         <FormError error={save.error} />
         <Field label="Role" error={fieldError(save.error, "roleTitle")}>
           <TextInput value={roleTitle} onChange={(e) => setRoleTitle(e.target.value)} />
+        </Field>
+        <Field label="Job type" error={fieldError(save.error, "jobType")}>
+          <JobTypeSelect value={jobType} onChange={setJobType} />
         </Field>
         <Field label="Link to the job ad" error={fieldError(save.error, "jobUrl")}>
           <TextInput type="url" value={jobUrl} onChange={(e) => setJobUrl(e.target.value)} />

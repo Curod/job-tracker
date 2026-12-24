@@ -24,6 +24,7 @@ AUTH = {"Authorization": f"Bearer {TOKEN}"}
 CANNED = {
     ParsedJob: ParsedJob(
         role_title="Backend Developer",
+        job_type="software_engineering",
         company_name="Wix",
         location="Tel Aviv",
         seniority="mid",
@@ -115,6 +116,7 @@ def test_parse_job_returns_camel_case(fake, client):
     assert body["model"] == "fake-model"
     assert body["result"]["roleTitle"] == "Backend Developer"
     assert body["result"]["companyName"] == "Wix"
+    assert body["result"]["jobType"] == "software_engineering"
 
 
 def test_fit_analysis_sends_job_and_cv_as_tagged_data(fake, client):

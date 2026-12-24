@@ -3,6 +3,15 @@
 export const STATUSES = ["applied", "screening", "interview", "offer", "rejected"] as const;
 export type ApplicationStatus = (typeof STATUSES)[number];
 
+export type JobType =
+  | "software_engineering"
+  | "product_management"
+  | "data"
+  | "design"
+  | "devops"
+  | "qa"
+  | "other";
+
 export type User = { id: number; email: string };
 
 export type Company = {
@@ -19,6 +28,7 @@ export type Application = {
   companyId: number;
   companyName?: string;
   roleTitle: string;
+  jobType: JobType | null;
   jobUrl: string | null;
   jobDescription: string | null;
   status: ApplicationStatus;
@@ -31,6 +41,7 @@ export type Application = {
 export type ApplicationInput = {
   companyId: number;
   roleTitle: string;
+  jobType?: JobType | null;
   jobUrl?: string | null;
   jobDescription?: string | null;
   appliedAt?: string | null;
@@ -97,6 +108,7 @@ export type InterviewPrep = {
 
 export type ParsedJob = {
   roleTitle: string | null;
+  jobType: JobType;
   companyName: string | null;
   location: string | null;
   seniority: string | null;

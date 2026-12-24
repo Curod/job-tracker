@@ -10,9 +10,9 @@ let applications: Application[];
 
 beforeEach(() => {
   applications = [
-    application({ id: 1, roleTitle: "Backend Developer", status: "applied" }),
-    application({ id: 2, roleTitle: "Platform Engineer", status: "interview" }),
-    application({ id: 3, roleTitle: "Data Engineer", status: "rejected" }),
+    application({ id: 1, roleTitle: "Backend Developer", status: "applied", jobType: "software_engineering" }),
+    application({ id: 2, roleTitle: "Platform Engineer", status: "interview", jobType: "devops" }),
+    application({ id: 3, roleTitle: "Data Engineer", status: "rejected", jobType: "data" }),
   ];
   server.use(
     http.get("/api/auth/me", () => HttpResponse.json(me)),
@@ -79,6 +79,27 @@ describe("board", () => {
   });
 });
 
+describe("job types", () => {
+  it("labels each card with its job type", async () => {
+    renderApp("/");
+    await screen.findByText("Backend Developer");
+    expect(within(column("Applied")).getByText("Software engineering")).toBeInTheDocument();
+    expect(within(column("Interview")).getByText("DevOps & IT")).toBeInTheDocument();
+  });
+
+  it("filters the board to one job type and back", async () => {
+    const { user } = renderApp("/");
+    await screen.findByText("Backend Developer");
+
+    await user.click(screen.getByRole("button", { name: /^Data/ }));
+    expect(screen.getByText("Data Engineer")).toBeInTheDocument();
+    expect(screen.queryByText("Backend Developer")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "All types" }));
+    expect(screen.getByText("Backend Developer")).toBeInTheDocument();
+  });
+});
+
 describe("adding an application", () => {
   it("doesn't create a company when the role is missing", async () => {
     let companyCreated = false;
@@ -129,7 +150,7 @@ describe("adding an application", () => {
       http.get("/api/ai/status", () => HttpResponse.json({ enabled: true, model: "test" })),
       http.post("/api/ai/parse-job", () =>
         HttpResponse.json({
-          result: { roleTitle: "Backend Engineer", companyName: "monday.com", location: null, seniority: null, skills: [], summary: "" },
+          result: { roleTitle: "Backend Engineer", jobType: "software_engineering", companyName: "monday.com", location: null, seniority: null, skills: [], summary: "" },
           model: "test",
         }),
       ),
@@ -143,5 +164,6 @@ describe("adding an application", () => {
     expect(await screen.findByDisplayValue("Backend Engineer")).toBeInTheDocument();
     // "monday.com" matched the existing company "Monday.com" instead of creating a duplicate.
     expect(screen.getByLabelText("Company")).toHaveValue(String(company.id));
+    expect(screen.getByLabelText("Job type")).toHaveValue("software_engineering");
   });
 });
